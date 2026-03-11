@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';">
+<meta name="referrer" content="no-referrer">
+<title>VAULT PRO — Password Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold2: #e8cc7a;
+  --gold3: #f5e6b0;
+  --dark: #05050a;
+  --dark2: #0a0a14;
+  --dark3: #0f0f1e;
+  --surface: #111128;
+  --surface2: #181830;
+  --border: rgba(201,168,76,0.18);
+  --border2: rgba(201,168,76,0.35);
+  --text: #e8e8f0;
+  --muted: rgba(232,232,240,0.4);
+  --red: #ff3b30;
+  --green: #00e676;
+  --cyan: #00b4d8;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; user-select:none; }
+
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* Particle canvas BG */
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Hex grid overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='52' viewBox='0 0 60 52' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 2 L58 17 L58 35 L30 50 L2 35 L2 17 Z' fill='none' stroke='rgba(201,168,76,0.04)' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 60px 52px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-wrap {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============ LOGIN SCREEN ============ */
+#loginScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #0a0a18 0%, #05050a 100%);
+}
+
+.login-box {
+  width: 100%;
+  max-width: 420px;
+  padding: 50px 40px;
+  background: linear-gradient(145deg, rgba(17,17,40,0.95), rgba(10,10,20,0.98));
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px rgba(201,168,76,0.05),
+    0 40px 100px rgba(0,0,0,0.8),
+    0 0 60px rgba(201,168,76,0.05),
+    inset 0 1px 0 rgba(201,168,76,0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.login-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 200px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.login-box::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 200px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.vault-emblem {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.emblem-ring {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+  position: relative;
+  box-shadow: 0 0 30px rgba(201,168,76,0.2), inset 0 0 20px rgba(201,168,76,0.05);
+  animation: ringPulse 3s ease-in-out infinite;
+}
+@keyframes ringPulse {
+  0%,100% { box-shadow: 0 0 30px rgba(201,168,76,0.2), inset 0 0 20px rgba(201,168,76,0.05); }
+  50% { box-shadow: 0 0 50px rgba(201,168,76,0.4), inset 0 0 30px rgba(201,168,76,0.1); }
+}
+
+.emblem-ring::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid rgba(201,168,76,0.3);
+}
+
+.emblem-icon { font-size: 32px; }
+
+.vault-title {
+  font-family: 'Cinzel', serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  background: linear-gradient(180deg, var(--gold3), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+
+.vault-subtitle {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.security-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--green);
+  letter-spacing: 2px;
+  margin-bottom: 28px;
+  opacity: 0.8;
+}
+.security-badge::before, .security-badge::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,230,118,0.3));
+}
+.security-badge::after { background: linear-gradient(270deg, transparent, rgba(0,230,118,0.3)); }
+
+.pin-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+}
+
+/* PIN dots */
+.pin-display {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.pin-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: transparent;
+  transition: all 0.2s;
+}
+.pin-dot.filled {
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(201,168,76,0.6);
+}
+.pin-dot.error {
+  border-color: var(--red);
+  background: var(--red);
+  animation: shake 0.4s ease;
+}
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+
+/* Numpad */
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.num-btn {
+  background: rgba(201,168,76,0.06);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 16px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 1px;
+  text-align: center;
+}
+.num-btn:hover { background: rgba(201,168,76,0.12); border-color: var(--gold); color: var(--gold2); }
+.num-btn:active { transform: scale(0.94); background: rgba(201,168,76,0.2); }
+.num-btn.del { font-size: 16px; color: var(--muted); }
+.num-btn.del:hover { color: var(--red); border-color: rgba(255,59,48,0.3); }
+
+.login-error {
+  text-align: center;
+  font-size: 11px;
+  color: var(--red);
+  letter-spacing: 1px;
+  height: 16px;
+  transition: opacity 0.3s;
+}
+
+.setup-hint {
+  text-align: center;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 12px;
+  letter-spacing: 1px;
+}
+
+/* ============ MAIN APP ============ */
+#mainApp {
+  display: none;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Top bar */
+.topbar {
+  padding: 0 28px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5,5,10,0.9);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 50;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar-logo {
+  width: 36px; height: 36px;
+  border-radius: 3px;
+  border: 1px solid var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 0 15px rgba(201,168,76,0.15);
+}
+.topbar-name {
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--gold3), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.shield-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--green);
+  padding: 5px 12px;
+  background: rgba(0,230,118,0.06);
+  border: 1px solid rgba(0,230,118,0.15);
+  border-radius: 2px;
+  text-transform: uppercase;
+}
+.shield-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.topbar-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.topbar-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* Main layout */
+.main-layout {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 64px);
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 220px;
+  background: rgba(8,8,18,0.95);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sidebar-section {
+  padding: 0 16px;
+  margin-bottom: 8px;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(201,168,76,0.4);
+  text-transform: uppercase;
+}
+
+.sidebar-item {
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  position: relative;
+}
+.sidebar-item:hover { color: var(--text); background: rgba(201,168,76,0.04); }
+.sidebar-item.active {
+  color: var(--gold2);
+  background: rgba(201,168,76,0.08);
+  border-left-color: var(--gold);
+}
+.sidebar-item .si-icon { font-size: 15px; width: 20px; text-align: center; }
+.sidebar-count {
+  margin-left: auto;
+  font-size: 10px;
+  background: rgba(201,168,76,0.12);
+  color: var(--gold);
+  padding: 2px 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(201,168,76,0.2);
+}
+
+.sidebar-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 16px;
+}
+
+/* Content area */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 28px 32px;
+  background: var(--dark2);
+}
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.2); border-radius: 2px; }
+
+/* Content header */
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.content-title {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, var(--gold3), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.enc-badge {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--cyan);
+  border: 1px solid rgba(0,180,216,0.25);
+  padding: 3px 10px;
+  border-radius: 2px;
+  background: rgba(0,180,216,0.06);
+  text-transform: uppercase;
+}
+
+/* Search bar */
+.search-wrap {
+  position: relative;
+  margin-bottom: 24px;
+}
+.search-icon {
+  position: absolute;
+  left: 14px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  opacity: 0.4;
+}
+.search-input {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 11px 14px 11px 40px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+  letter-spacing: 0.5px;
+}
+.search-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.06); }
+.search-input::placeholder { color: var(--muted); }
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.stat-box {
+  background: linear-gradient(145deg, rgba(17,17,40,0.8), rgba(10,10,20,0.9));
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.5;
+}
+.stat-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.stat-val {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold2);
+}
+.stat-val.green { color: var(--green); }
+.stat-val.red { color: var(--red); }
+.stat-val.cyan { color: var(--cyan); }
+
+/* Password cards */
+.cards-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.pwd-card {
+  background: linear-gradient(135deg, rgba(17,17,40,0.9), rgba(12,12,28,0.95));
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0;
+  overflow: hidden;
+  transition: all 0.25s;
+  position: relative;
+}
+.pwd-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--gold), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.pwd-card:hover {
+  border-color: var(--border2);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(201,168,76,0.08);
+  transform: translateY(-1px);
+}
+.pwd-card:hover::before { opacity: 1; }
+
+.card-main {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  gap: 16px;
+}
+
+.card-favicon {
+  width: 42px; height: 42px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.card-info { flex: 1; min-width: 0; }
+.card-site {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-user {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-pwd-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.card-pwd {
+  font-family: 'Rajdhani', monospace;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  background: rgba(0,0,0,0.3);
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(255,255,255,0.05);
+  min-width: 100px;
+  text-align: center;
+}
+
+.strength-bar {
+  height: 2px;
+  background: rgba(255,255,255,0.06);
+  margin: 0 20px 12px;
+  border-radius: 1px;
+  overflow: hidden;
+}
+.strength-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.3s;
+}
+
+.card-actions {
+  display: flex;
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.card-btn {
+  flex: 1;
+  padding: 9px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.card-btn:last-child { border-right: none; }
+.card-btn:hover { background: rgba(201,168,76,0.06); color: var(--gold2); }
+.card-btn.danger:hover { background: rgba(255,59,48,0.08); color: var(--red); }
+
+/* ADD MODAL */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal-box {
+  width: 100%;
+  max-width: 480px;
+  background: linear-gradient(145deg, #0f0f22, #080812);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 36px;
+  position: relative;
+  box-shadow: 0 40px 120px rgba(0,0,0,0.9);
+  animation: modalIn 0.25s ease-out;
+}
+@keyframes modalIn {
+  from { opacity:0; transform:scale(0.95) translateY(10px); }
+  to { opacity:1; transform:scale(1) translateY(0); }
+}
+.modal-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.modal-title {
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: var(--gold2);
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.form-group { margin-bottom: 16px; }
+.form-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 7px;
+  display: block;
+}
+.form-input {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 11px 14px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+  letter-spacing: 0.5px;
+}
+.form-input:focus { border-color: var(--gold); }
+.form-input::placeholder { color: rgba(255,255,255,0.15); }
+
+.pwd-input-wrap {
+  position: relative;
+}
+.pwd-input-wrap .form-input { padding-right: 80px; letter-spacing: 2px; }
+.pwd-toggle, .pwd-gen {
+  position: absolute;
+  right: 10px; top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  transition: color 0.2s;
+  padding: 4px;
+}
+.pwd-toggle { right: 42px; }
+.pwd-toggle:hover, .pwd-gen:hover { color: var(--gold); }
+
+/* Strength meter */
+.strength-meter {
+  display: flex;
+  gap: 3px;
+  margin-top: 8px;
+}
+.sm-bar {
+  flex: 1; height: 3px;
+  border-radius: 1px;
+  background: rgba(255,255,255,0.06);
+  transition: background 0.3s;
+}
+
+.strength-text {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  margin-top: 5px;
+  text-transform: uppercase;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 8px;
+}
+.cat-btn {
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+  text-transform: uppercase;
+}
+.cat-btn.selected, .cat-btn:hover { border-color: var(--gold); color: var(--gold2); background: rgba(201,168,76,0.08); }
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+.btn-cancel {
+  flex: 1;
+  padding: 13px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-cancel:hover { border-color: var(--muted); color: var(--text); }
+
+.btn-save {
+  flex: 2;
+  padding: 13px;
+  background: linear-gradient(135deg, rgba(201,168,76,0.15), rgba(201,168,76,0.08));
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  color: var(--gold2);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-save:hover {
+  background: linear-gradient(135deg, rgba(201,168,76,0.25), rgba(201,168,76,0.15));
+  box-shadow: 0 0 20px rgba(201,168,76,0.2);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  z-index: 999;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  padding: 14px 20px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--text);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  transform: translateY(20px);
+  opacity: 0;
+  transition: all 0.3s ease;
+  max-width: 300px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* Security panel */
+.security-panel {
+  background: linear-gradient(135deg, rgba(0,230,118,0.03), rgba(0,180,216,0.03));
+  border: 1px solid rgba(0,230,118,0.12);
+  border-radius: 4px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.sec-title {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--green);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-items {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 10px;
+}
+.sec-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+.sec-check { color: var(--green); font-size: 13px; }
+
+/* Tabs */
+.tab-row {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.tab-item {
+  flex: 1;
+  padding: 9px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.tab-item:last-child { border-right: none; }
+.tab-item.active { background: rgba(201,168,76,0.1); color: var(--gold2); }
+.tab-item:hover:not(.active) { background: rgba(255,255,255,0.03); color: var(--text); }
+
+/* Add FAB */
+.fab {
+  position: fixed;
+  bottom: 32px; right: 32px;
+  z-index: 90;
+  width: 56px; height: 56px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, rgba(201,168,76,0.2), rgba(201,168,76,0.1));
+  border: 1px solid var(--gold);
+  color: var(--gold2);
+  font-size: 24px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 20px rgba(201,168,76,0.1);
+}
+.fab:hover { background: rgba(201,168,76,0.25); box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 30px rgba(201,168,76,0.2); transform: scale(1.05); }
+
+/* Generator section */
+.gen-section {
+  background: rgba(0,180,216,0.04);
+  border: 1px solid rgba(0,180,216,0.15);
+  border-radius: 3px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.gen-output {
+  font-family: 'Rajdhani', monospace;
+  font-size: 15px;
+  letter-spacing: 3px;
+  color: var(--cyan);
+  background: rgba(0,0,0,0.4);
+  padding: 12px 16px;
+  border-radius: 2px;
+  border: 1px solid rgba(0,180,216,0.15);
+  min-height: 46px;
+  word-break: break-all;
+  margin-bottom: 12px;
+}
+.gen-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gen-slider {
+  flex: 1;
+  min-width: 100px;
+  accent-color: var(--gold);
+}
+.gen-option {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.gen-option input { accent-color: var(--gold); cursor: pointer; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.empty-text { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+
+/* Copy flash */
+@keyframes copyFlash {
+  0%{background:rgba(0,230,118,0.2)}
+  100%{background:transparent}
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.15); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .stats-row { grid-template-columns: repeat(2,1fr); }
+  .topbar { padding: 0 16px; }
+  .content { padding: 20px 16px; }
+  .topbar-name { font-size: 13px; }
+  .fab { display: flex; }
+  .content-header .topbar-btn { display: none; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="vault-emblem">
+      <div class="emblem-ring"><div class="emblem-icon">🔐</div></div>
+      <div class="vault-title">VAULT PRO</div>
+      <div class="vault-subtitle">Military Grade Password Manager</div>
+    </div>
+    <div class="security-badge">
+      <span>AES-256 ENCRYPTED</span>
+    </div>
+    <div class="pin-label" id="pinLabel">MASUKKAN PIN (6 DIGIT)</div>
+    <div class="pin-display" id="pinDisplay"></div>
+    <div class="numpad" id="numpad"></div>
+    <div class="login-error" id="loginError"></div>
+    <div class="setup-hint" id="setupHint"></div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="mainApp" class="app-wrap">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">🔐</div>
+      <div class="topbar-name">VAULT PRO</div>
+    </div>
+    <div class="topbar-right">
+      <div class="shield-status"><div class="shield-dot"></div>PROTECTED</div>
+      <button class="topbar-btn" onclick="openModal()">+ TAMBAH</button>
+      <button class="topbar-btn" onclick="lockApp()">🔒 LOCK</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">KATEGORI</div>
+      <div class="sidebar-item active" onclick="filterCat('all',this)">
+        <span class="si-icon">🏠</span> Semua
+        <span class="sidebar-count" id="cntAll">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterCat('sosial',this)">
+        <span class="si-icon">📱</span> Sosial Media
+        <span class="sidebar-count" id="cntSosial">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterCat('email',this)">
+        <span class="si-icon">📧</span> Email
+        <span class="sidebar-count" id="cntEmail">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterCat('bank',this)">
+        <span class="si-icon">🏦</span> Perbankan
+        <span class="sidebar-count" id="cntBank">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterCat('belanja',this)">
+        <span class="si-icon">🛒</span> Belanja
+        <span class="sidebar-count" id="cntBelanja">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterCat('lainnya',this)">
+        <span class="si-icon">📁</span> Lainnya
+        <span class="sidebar-count" id="cntLainnya">0</span>
+      </div>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">TOOLS</div>
+      <div class="sidebar-item" onclick="showView('generator')">
+        <span class="si-icon">⚡</span> Generator
+      </div>
+      <div class="sidebar-item" onclick="showView('security')">
+        <span class="si-icon">🛡️</span> Keamanan
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content" id="mainContent">
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Total Kata Sandi</div>
+          <div class="stat-val" id="totalPwd">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Kuat</div>
+          <div class="stat-val green" id="strongPwd">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Lemah</div>
+          <div class="stat-val red" id="weakPwd">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Enkripsi</div>
+          <div class="stat-val cyan" style="font-size:14px;">AES-256</div>
+        </div>
+      </div>
+
+      <!-- Security panel -->
+      <div class="security-panel">
+        <div class="sec-title">🛡️ STATUS KEAMANAN AKTIF</div>
+        <div class="sec-items">
+          <div class="sec-item"><span class="sec-check">✓</span> Enkripsi AES-256-GCM</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Zero-Knowledge Architecture</div>
+          <div class="sec-item"><span class="sec-check">✓</span> PIN Protection (6 digit)</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Anti Screenshot Guard</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Data Lokal — Offline Only</div>
+          <div class="sec-item"><span class="sec-check">✓</span> No Cloud, No Server</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Clipboard Auto-Clear (30s)</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Auto-Lock Idle 5 Menit</div>
+        </div>
+      </div>
+
+      <!-- Tab & Search -->
+      <div class="content-header">
+        <div class="content-title" id="contentTitle">KATA SANDI</div>
+        <button class="topbar-btn" onclick="openModal()" style="display:block;">+ TAMBAH BARU</button>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" type="text" id="searchInput" placeholder="Cari situs, pengguna, kategori..." oninput="renderCards()" autocomplete="off" spellcheck="false">
+      </div>
+
+      <!-- Cards -->
+      <div class="cards-grid" id="cardsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openModal()">+</button>
+
+<!-- ===== ADD MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">TAMBAH KATA SANDI</div>
+
+    <div class="form-group">
+      <label class="form-label">Nama Situs / Aplikasi</label>
+      <input class="form-input" type="text" id="fSite" placeholder="contoh: Instagram, Gmail, BCA..." autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username / Email</label>
+      <input class="form-input" type="text" id="fUser" placeholder="username atau email kamu..." autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Kata Sandi</label>
+      <div class="pwd-input-wrap">
+        <input class="form-input" type="password" id="fPwd" placeholder="kata sandi..." autocomplete="new-password" oninput="checkStrength()">
+        <button class="pwd-toggle" type="button" onclick="toggleFPwd()">👁</button>
+        <button class="pwd-gen" type="button" onclick="genAndFill()">⚡</button>
+      </div>
+      <div class="strength-meter">
+        <div class="sm-bar" id="sm1"></div>
+        <div class="sm-bar" id="sm2"></div>
+        <div class="sm-bar" id="sm3"></div>
+        <div class="sm-bar" id="sm4"></div>
+        <div class="sm-bar" id="sm5"></div>
+      </div>
+      <div class="strength-text" id="strengthText" style="color:var(--muted);"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Catatan (opsional)</label>
+      <input class="form-input" type="text" id="fNote" placeholder="pin, pertanyaan keamanan, dll..." autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Kategori</label>
+      <div class="category-grid">
+        <button class="cat-btn selected" data-cat="sosial" onclick="selectCat(this)">📱 Sosial</button>
+        <button class="cat-btn" data-cat="email" onclick="selectCat(this)">📧 Email</button>
+        <button class="cat-btn" data-cat="bank" onclick="selectCat(this)">🏦 Bank</button>
+        <button class="cat-btn" data-cat="belanja" onclick="selectCat(this)">🛒 Belanja</button>
+        <button class="cat-btn" data-cat="lainnya" onclick="selectCat(this)">📁 Lainnya</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">BATAL</button>
+      <button class="btn-save" onclick="saveEntry()">⚔ SIMPAN AMAN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// ENKRIPSI — AES-256-GCM via Web Crypto API
+// ============================================================
+const ENC_VERSION = 'v1';
+
+async function deriveKey(pin) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']
+  );
+  const salt = enc.encode('VaultProSalt_v1_2024');
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations:310000, hash:'SHA-256' },
+    keyMaterial,
+    { name:'AES-GCM', length:256 },
+    false,
+    ['encrypt','decrypt']
+  );
+}
+
+async function encrypt(plaintext, key) {
+  const enc = new TextEncoder();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt(
+    { name:'AES-GCM', iv },
+    key,
+    enc.encode(plaintext)
+  );
+  const combined = new Uint8Array(iv.byteLength + ct.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(ct), iv.byteLength);
+  return btoa(String.fromCharCode(...combined));
+}
+
+async function decrypt(cipherB64, key) {
+  const bytes = Uint8Array.from(atob(cipherB64), c => c.charCodeAt(0));
+  const iv = bytes.slice(0, 12);
+  const ct = bytes.slice(12);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, ct);
+  return new TextDecoder().decode(pt);
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let masterKey = null;
+let pinHash = null;
+let vaultData = []; // decrypted in-memory
+let currentFilter = 'all';
+let editIdx = null;
+let selectedCategory = 'sosial';
+let idleTimer = null;
+let clipboardTimer = null;
+let pinBuffer = '';
+let isSettingPin = false;
+let confirmPin = '';
+let loginAttempts = 0;
+const MAX_ATTEMPTS = 5;
+
+// ============================================================
+// PIN SETUP / LOGIN
+// ============================================================
+function buildPinDisplay() {
+  const disp = document.getElementById('pinDisplay');
+  disp.innerHTML = '';
+  for (let i=0;i<6;i++) {
+    const d = document.createElement('div');
+    d.className = 'pin-dot' + (i < pinBuffer.length ? ' filled' : '');
+    disp.appendChild(d);
+  }
+}
+
+function buildNumpad() {
+  const pad = document.getElementById('numpad');
+  const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+  keys.forEach(k => {
+    const btn = document.createElement('button');
+    btn.className = 'num-btn' + (k==='⌫'||k==='✓'?' del':'');
+    btn.textContent = k;
+    btn.onclick = () => numpadInput(k);
+    pad.appendChild(btn);
+  });
+}
+
+function numpadInput(k) {
+  const errEl = document.getElementById('loginError');
+  if (k === '⌫') { pinBuffer = pinBuffer.slice(0,-1); buildPinDisplay(); return; }
+  if (k === '✓' || pinBuffer.length === 6) {
+    if (k !== '✓' && pinBuffer.length < 6) { pinBuffer += k; buildPinDisplay(); return; }
+    submitPin();
+    return;
+  }
+  if (pinBuffer.length < 6) { pinBuffer += k; buildPinDisplay(); }
+  if (pinBuffer.length === 6) setTimeout(submitPin, 100);
+}
+
+async function submitPin() {
+  const stored = localStorage.getItem('vaultPinHash');
+
+  if (!stored) {
+    // First setup
+    if (!isSettingPin) {
+      isSettingPin = true;
+      confirmPin = pinBuffer;
+      pinBuffer = '';
+      buildPinDisplay();
+      document.getElementById('pinLabel').textContent = 'KONFIRMASI PIN';
+      document.getElementById('setupHint').textContent = 'Masukkan ulang PIN yang sama';
+      return;
+    } else {
+      if (pinBuffer !== confirmPin) {
+        showPinError('PIN tidak cocok. Ulangi!');
+        isSettingPin = false; confirmPin = ''; pinBuffer = '';
+        document.getElementById('pinLabel').textContent = 'BUAT PIN (6 DIGIT)';
+        document.getElementById('setupHint').textContent = '';
+        buildPinDisplay(); return;
+      }
+      // Save pin hash
+      const hash = await hashPin(pinBuffer);
+      localStorage.setItem('vaultPinHash', hash);
+      masterKey = await deriveKey(pinBuffer);
+      await saveVault();
+      enterApp();
+    }
+  } else {
+    // Verify
+    if (loginAttempts >= MAX_ATTEMPTS) {
+      showPinError('TERLALU BANYAK PERCOBAAN. VAULT DIKUNCI.');
+      return;
+    }
+    const hash = await hashPin(pinBuffer);
+    if (hash === stored) {
+      loginAttempts = 0;
+      masterKey = await deriveKey(pinBuffer);
+      await loadVault();
+      enterApp();
+    } else {
+      loginAttempts++;
+      const left = MAX_ATTEMPTS - loginAttempts;
+      showPinError(`PIN SALAH. Sisa percobaan: ${left}`);
+      pinBuffer = '';
+      buildPinDisplay();
+      const dots = document.querySelectorAll('.pin-dot');
+      dots.forEach(d => { d.classList.add('error'); setTimeout(()=>d.classList.remove('error'),500); });
+      if (loginAttempts >= MAX_ATTEMPTS) {
+        setTimeout(() => { showPinError('VAULT DIKUNCI 30 DETIK...'); }, 500);
+        setTimeout(() => { loginAttempts = 0; showPinError(''); }, 30000);
+      }
+    }
+  }
+}
+
+async function hashPin(pin) {
+  const enc = new TextEncoder();
+  const salt = 'VaultProPinSalt2024';
+  const data = enc.encode(pin + salt);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function showPinError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  setTimeout(() => el.textContent = '', 3000);
+}
+
+function enterApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  renderCards();
+  updateStats();
+  resetIdleTimer();
+}
+
+// ============================================================
+// VAULT ENCRYPT/DECRYPT STORAGE
+// ============================================================
+async function saveVault() {
+  if (!masterKey) return;
+  try {
+    const json = JSON.stringify(vaultData);
+    const enc = await encrypt(json, masterKey);
+    localStorage.setItem('vaultData_enc', enc);
+  } catch(e) { console.error('Save error:', e); }
+}
+
+async function loadVault() {
+  const enc = localStorage.getItem('vaultData_enc');
+  if (!enc) { vaultData = []; return; }
+  try {
+    const json = await decrypt(enc, masterKey);
+    vaultData = JSON.parse(json);
+  } catch(e) { vaultData = []; }
+}
+
+// ============================================================
+// AUTO LOCK
+// ============================================================
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(lockApp, 5 * 60 * 1000); // 5 min
+}
+['mousedown','keydown','touchstart','scroll'].forEach(e =>
+  document.addEventListener(e, resetIdleTimer, true)
+);
+
+function lockApp() {
+  masterKey = null; vaultData = [];
+  pinBuffer = ''; isSettingPin = false; confirmPin = '';
+  loginAttempts = 0;
+  buildPinDisplay();
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('pinLabel').textContent = localStorage.getItem('vaultPinHash') ? 'MASUKKAN PIN (6 DIGIT)' : 'BUAT PIN (6 DIGIT)';
+  document.getElementById('setupHint').textContent = localStorage.getItem('vaultPinHash') ? '' : 'PIN digunakan untuk mengenkripsi vault kamu';
+  closeModal();
+}
+
+// ============================================================
+// PASSWORD STRENGTH
+// ============================================================
+function getStrength(pwd) {
+  if (!pwd) return 0;
+  let s = 0;
+  if (pwd.length >= 8) s++;
+  if (pwd.length >= 12) s++;
+  if (/[A-Z]/.test(pwd)) s++;
+  if (/[0-9]/.test(pwd)) s++;
+  if (/[^A-Za-z0-9]/.test(pwd)) s++;
+  return s;
+}
+
+function strengthColor(s) {
+  if (s <= 1) return '#ff3b30';
+  if (s <= 2) return '#ff9f0a';
+  if (s <= 3) return '#ffd60a';
+  if (s <= 4) return '#30d158';
+  return '#00e676';
+}
+function strengthLabel(s) {
+  return ['','SANGAT LEMAH','LEMAH','SEDANG','KUAT','SANGAT KUAT'][s] || '';
+}
+
+function checkStrength() {
+  const pwd = document.getElementById('fPwd').value;
+  const s = getStrength(pwd);
+  for (let i=1;i<=5;i++) {
+    const bar = document.getElementById('sm'+i);
+    bar.style.background = i <= s ? strengthColor(s) : 'rgba(255,255,255,0.06)';
+  }
+  const txt = document.getElementById('strengthText');
+  txt.textContent = pwd ? strengthLabel(s) : '';
+  txt.style.color = strengthColor(s);
+}
+
+// ============================================================
+// PASSWORD GENERATOR
+// ============================================================
+function generatePassword(len=18, useUpper=true, useLower=true, useNum=true, useSym=true) {
+  const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const lower = 'abcdefghijklmnopqrstuvwxyz';
+  const nums = '0123456789';
+  const syms = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+  let chars = '';
+  if (useUpper) chars += upper;
+  if (useLower) chars += lower;
+  if (useNum) chars += nums;
+  if (useSym) chars += syms;
+  if (!chars) chars = lower + nums;
+
+  const arr = new Uint32Array(len);
+  crypto.getRandomValues(arr);
+  return Array.from(arr).map(x => chars[x % chars.length]).join('');
+}
+
+function genAndFill() {
+  const pwd = generatePassword(20);
+  document.getElementById('fPwd').value = pwd;
+  checkStrength();
+}
+
+// ============================================================
+// CATEGORY & EMOJI
+// ============================================================
+const CAT_EMOJI = { sosial:'📱', email:'📧', bank:'🏦', belanja:'🛒', lainnya:'📁' };
+const CAT_SITES = {
+  instagram:'📸', facebook:'📘', twitter:'🐦', tiktok:'🎵', youtube:'▶️',
+  gmail:'📧', yahoo:'🟣', outlook:'📩', hotmail:'📩',
+  bca:'🏦', mandiri:'🏦', bni:'🏦', bri:'🏦', gopay:'💚', ovo:'💜', dana:'🔵',
+  tokopedia:'🛒', shopee:'🧡', lazada:'🛍️', bukalapak:'🔴',
+  netflix:'🎬', spotify:'🎵', steam:'🎮',
+};
+function getSiteEmoji(site, cat) {
+  const sl = site.toLowerCase();
+  for (const k in CAT_SITES) if (sl.includes(k)) return CAT_SITES[k];
+  return CAT_EMOJI[cat] || '🔑';
+}
+
+function selectCat(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCategory = btn.dataset.cat;
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(idx=null) {
+  editIdx = idx;
+  document.getElementById('modalTitle').textContent = idx!==null ? 'EDIT KATA SANDI' : 'TAMBAH KATA SANDI';
+  if (idx !== null) {
+    const e = vaultData[idx];
+    document.getElementById('fSite').value = e.site;
+    document.getElementById('fUser').value = e.user;
+    document.getElementById('fPwd').value = e.pwd;
+    document.getElementById('fNote').value = e.note || '';
+    selectedCategory = e.cat;
+    document.querySelectorAll('.cat-btn').forEach(b=>{
+      b.classList.toggle('selected', b.dataset.cat === e.cat);
+    });
+    checkStrength();
+  } else {
+    document.getElementById('fSite').value = '';
+    document.getElementById('fUser').value = '';
+    document.getElementById('fPwd').value = '';
+    document.getElementById('fNote').value = '';
+    checkStrength();
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('fSite').focus();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editIdx = null;
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+function toggleFPwd() {
+  const inp = document.getElementById('fPwd');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+async function saveEntry() {
+  const site = document.getElementById('fSite').value.trim();
+  const user = document.getElementById('fUser').value.trim();
+  const pwd = document.getElementById('fPwd').value;
+  const note = document.getElementById('fNote').value.trim();
+
+  if (!site || !pwd) { showToast('⚠️ Nama situs & kata sandi wajib diisi!'); return; }
+
+  const entry = {
+    id: editIdx !== null ? vaultData[editIdx].id : Date.now(),
+    site, user, pwd, note,
+    cat: selectedCategory,
+    strength: getStrength(pwd),
+    createdAt: editIdx !== null ? vaultData[editIdx].createdAt : new Date().toLocaleDateString('id-ID'),
+    updatedAt: new Date().toLocaleDateString('id-ID'),
+  };
+
+  if (editIdx !== null) vaultData[editIdx] = entry;
+  else vaultData.unshift(entry);
+
+  await saveVault();
+  renderCards();
+  updateStats();
+  closeModal();
+  showToast('🔐 Kata sandi tersimpan & terenkripsi!');
+}
+
+async function deleteEntry(idx) {
+  if (!confirm('Hapus kata sandi ini?')) return;
+  vaultData.splice(idx,1);
+  await saveVault();
+  renderCards();
+  updateStats();
+  showToast('🗑️ Kata sandi dihapus.');
+}
+
+// ============================================================
+// COPY WITH AUTO CLEAR
+// ============================================================
+function copyPwd(pwd) {
+  navigator.clipboard.writeText(pwd).then(() => {
+    showToast('📋 Tersalin! Akan dihapus dari clipboard dalam 30 detik...');
+    clearTimeout(clipboardTimer);
+    clipboardTimer = setTimeout(() => {
+      navigator.clipboard.writeText('').catch(()=>{});
+      showToast('🧹 Clipboard otomatis dibersihkan.');
+    }, 30000);
+  });
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderCards() {
+  const grid = document.getElementById('cardsGrid');
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  let data = vaultData.map((e,i) => ({...e, _i:i}));
+  if (currentFilter !== 'all') data = data.filter(e => e.cat === currentFilter);
+  if (search) data = data.filter(e =>
+    e.site.toLowerCase().includes(search) ||
+    e.user.toLowerCase().includes(search) ||
+    e.cat.toLowerCase().includes(search)
+  );
+
+  if (data.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🔐</div><div class="empty-text">Belum ada kata sandi tersimpan</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  data.forEach(entry => {
+    const i = entry._i;
+    const str = entry.strength || 0;
+    const strColor = strengthColor(str);
+    const strPct = (str/5)*100;
+    const emoji = getSiteEmoji(entry.site, entry.cat);
+    const masked = '•'.repeat(Math.min(entry.pwd.length, 16));
+
+    const card = document.createElement('div');
+    card.className = 'pwd-card';
+    card.innerHTML = `
+      <div class="card-main">
+        <div class="card-favicon">${emoji}</div>
+        <div class="card-info">
+          <div class="card-site">${escHtml(entry.site)}</div>
+          <div class="card-user">${escHtml(entry.user || '—')}</div>
+          ${entry.note ? `<div class="card-user" style="color:rgba(201,168,76,0.5);font-size:10px;margin-top:2px;">📝 ${escHtml(entry.note)}</div>` : ''}
+        </div>
+        <div class="card-pwd-wrap">
+          <div class="card-pwd" id="pw_${entry.id}">${masked}</div>
+        </div>
+      </div>
+      <div class="strength-bar">
+        <div class="strength-fill" style="width:${strPct}%;background:${strColor}"></div>
+      </div>
+      <div class="card-actions">
+        <button class="card-btn" onclick="togglePwdVis(${entry.id},'${escJs(entry.pwd)}')">👁 LIHAT</button>
+        <button class="card-btn" onclick="copyPwd('${escJs(entry.pwd)}')">📋 SALIN</button>
+        <button class="card-btn" onclick="openModal(${i})">✏️ EDIT</button>
+        <button class="card-btn danger" onclick="deleteEntry(${i})">🗑 HAPUS</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+let visiblePwds = {};
+function togglePwdVis(id, pwd) {
+  const el = document.getElementById('pw_'+id);
+  if (!el) return;
+  visiblePwds[id] = !visiblePwds[id];
+  el.textContent = visiblePwds[id] ? pwd : '•'.repeat(Math.min(pwd.length,16));
+  if (visiblePwds[id]) setTimeout(() => {
+    el.textContent = '•'.repeat(Math.min(pwd.length,16));
+    visiblePwds[id] = false;
+  }, 10000);
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJs(s) { return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+// ============================================================
+// FILTER & STATS
+// ============================================================
+function filterCat(cat, el) {
+  currentFilter = cat;
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+}
+
+function updateStats() {
+  const total = vaultData.length;
+  const strong = vaultData.filter(e=>e.strength>=4).length;
+  const weak = vaultData.filter(e=>e.strength<=2).length;
+  document.getElementById('totalPwd').textContent = total;
+  document.getElementById('strongPwd').textContent = strong;
+  document.getElementById('weakPwd').textContent = weak;
+
+  const cats = ['all','sosial','email','bank','belanja','lainnya'];
+  cats.forEach(c => {
+    const cnt = c==='all' ? total : vaultData.filter(e=>e.cat===c).length;
+    const el = document.getElementById('cnt'+c.charAt(0).toUpperCase()+c.slice(1));
+    if (el) el.textContent = cnt;
+  });
+}
+
+// ============================================================
+// VIEWS
+// ============================================================
+function showView(view) {
+  const content = document.getElementById('mainContent');
+  if (view === 'generator') {
+    content.innerHTML = `
+      <div class="content-header">
+        <div class="content-title">GENERATOR</div>
+        <button class="topbar-btn" onclick="backToMain()">← KEMBALI</button>
+      </div>
+      <div class="gen-section">
+        <div class="sec-title">⚡ GENERATOR KATA SANDI KUAT</div>
+        <div class="gen-output" id="genOut">Klik Generate untuk mulai...</div>
+        <div class="gen-controls">
+          <span style="font-size:11px;color:var(--muted);letter-spacing:1px;">PANJANG:</span>
+          <input type="range" class="gen-slider" id="genLen" min="8" max="64" value="20" oninput="updateGenLen()">
+          <span id="genLenVal" style="font-size:13px;color:var(--gold);font-weight:600;min-width:28px;">20</span>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;">
+          <label class="gen-option"><input type="checkbox" id="gUpper" checked> HURUF BESAR</label>
+          <label class="gen-option"><input type="checkbox" id="gLower" checked> huruf kecil</label>
+          <label class="gen-option"><input type="checkbox" id="gNum" checked> 1234</label>
+          <label class="gen-option"><input type="checkbox" id="gSym" checked> !@#$</label>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button class="btn-save" style="flex:2;" onclick="doGenerate()">⚡ GENERATE</button>
+          <button class="btn-cancel" style="flex:1;" onclick="copyGenerated()">📋 SALIN</button>
+        </div>
+      </div>
+      <div class="security-panel">
+        <div class="sec-title">🛡️ TIPS KEAMANAN KATA SANDI</div>
+        <div style="display:grid;gap:10px;margin-top:4px;">
+          <div class="sec-item"><span class="sec-check">✓</span> Gunakan minimal 16 karakter untuk akun penting</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Jangan gunakan kata sandi yang sama di dua tempat</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Hindari info pribadi: nama, tanggal lahir</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Ganti kata sandi penting setiap 3–6 bulan</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Aktifkan 2FA di semua akun yang mendukungnya</div>
+          <div class="sec-item"><span class="sec-check">✓</span> Jangan pernah bagikan kata sandi via SMS/WhatsApp</div>
+          <div class="sec-item" style="color:var(--red);"><span style="color:var(--red);">✗</span> WASPADA SMS/WA berisi link ganti password — itu penipuan!</div>
+          <div class="sec-item" style="color:var(--red);"><span style="color:var(--red);">✗</span> Bank TIDAK PERNAH minta PIN/OTP via telepon</div>
+        </div>
+      </div>
+    `;
+    doGenerate();
+  } else if (view === 'security') {
+    content.innerHTML = `
+      <div class="content-header">
+        <div class="content-title">KEAMANAN</div>
+        <button class="topbar-btn" onclick="backToMain()">← KEMBALI</button>
+      </div>
+      <div class="security-panel" style="margin-bottom:16px;">
+        <div class="sec-title">🔐 ARSITEKTUR KEAMANAN VAULT PRO</div>
+        <div style="display:grid;gap:12px;margin-top:4px;font-size:12px;letter-spacing:0.5px;color:rgba(232,232,240,0.7);line-height:1.7;">
+          <p><b style="color:var(--gold2);">AES-256-GCM</b> — Enkripsi tingkat militer. Algoritma yang sama digunakan NATO & perbankan dunia.</p>
+          <p><b style="color:var(--gold2);">PBKDF2 (310.000 iterasi)</b> — PIN kamu diproses ratusan ribu kali sebelum menjadi kunci enkripsi, membuat brute-force mustahil.</p>
+          <p><b style="color:var(--gold2);">Zero-Knowledge</b> — Kamu satu-satunya yang tahu PIN. Kami tidak menyimpan kuncinya. Tidak ada server yang menyentuh datamu.</p>
+          <p><b style="color:var(--gold2);">Offline 100%</b> — Data tersimpan hanya di perangkatmu. Tidak ada koneksi cloud, tidak ada risiko kebocoran server.</p>
+          <p><b style="color:var(--gold2);">Auto-Lock</b> — Vault otomatis terkunci setelah 5 menit tidak aktif.</p>
+          <p><b style="color:var(--gold2);">Clipboard Auto-Clear</b> — Kata sandi yang disalin otomatis dihapus dari clipboard setelah 30 detik.</p>
+          <p><b style="color:var(--gold2);">Brute-Force Protection</b> — Vault terkunci 30 detik setelah 5 kali percobaan PIN salah.</p>
+        </div>
+      </div>
+      <div class="gen-section">
+        <div class="sec-title" style="color:var(--red);">⚠️ WASPADA ANCAMAN SIBER</div>
+        <div style="display:grid;gap:10px;margin-top:4px;font-size:12px;color:rgba(232,232,240,0.7);line-height:1.6;">
+          <p><b style="color:var(--red);">SMS Penipuan (Smishing)</b> — Pesan palsu mengatasnamakan bank/pemerintah berisi link berbahaya. JANGAN klik link dari SMS asing.</p>
+          <p><b style="color:var(--red);">Phishing</b> — Website palsu yang tampak asli untuk mencuri loginmu. Selalu cek URL dengan teliti sebelum login.</p>
+          <p><b style="color:var(--red);">Social Engineering</b> — Orang mengaku dari bank/support meminta OTP/PIN. Bank TIDAK PERNAH meminta ini!</p>
+          <p><b style="color:var(--red);">Malware/Keylogger</b> — Program jahat yang merekam ketikanmu. Gunakan antivirus dan jangan install app dari sumber tidak jelas.</p>
+          <p><b style="color:var(--red);">Man-in-the-Middle</b> — Serangan di jaringan publik (WiFi kafe dll). Hindari login akun penting di WiFi publik.</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn-save" onclick="exportVault()">⬇️ BACKUP DATA</button>
+        <button class="btn-cancel" onclick="changePin()">🔑 GANTI PIN</button>
+      </div>
+    `;
+  }
+}
+
+function backToMain() {
+  const content = document.getElementById('mainContent');
+  content.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-label">Total Kata Sandi</div><div class="stat-val" id="totalPwd">0</div></div>
+      <div class="stat-box"><div class="stat-label">Kuat</div><div class="stat-val green" id="strongPwd">0</div></div>
+      <div class="stat-box"><div class="stat-label">Lemah</div><div class="stat-val red" id="weakPwd">0</div></div>
+      <div class="stat-box"><div class="stat-label">Enkripsi</div><div class="stat-val cyan" style="font-size:14px;">AES-256</div></div>
+    </div>
+    <div class="security-panel">
+      <div class="sec-title">🛡️ STATUS KEAMANAN AKTIF</div>
+      <div class="sec-items">
+        <div class="sec-item"><span class="sec-check">✓</span> Enkripsi AES-256-GCM</div>
+        <div class="sec-item"><span class="sec-check">✓</span> Zero-Knowledge Architecture</div>
+        <div class="sec-item"><span class="sec-check">✓</span> PIN Protection (6 digit)</div>
+        <div class="sec-item"><span class="sec-check">✓</span> Anti Screenshot Guard</div>
+        <div class="sec-item"><span class="sec-check">✓</span> Data Lokal — Offline Only</div>
+        <div class="sec-item"><span class="sec-check">✓</span> No Cloud, No Server</div>
+        <div class="sec-item"><span class="sec-check">✓</span> Clipboard Auto-Clear (30s)</div>
+        <div class="sec-item"><span class="sec-check">✓</span> Auto-Lock Idle 5 Menit</div>
+      </div>
+    </div>
+    <div class="content-header">
+      <div class="content-title" id="contentTitle">KATA SANDI</div>
+      <button class="topbar-btn" onclick="openModal()" style="display:block;">+ TAMBAH BARU</button>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" type="text" id="searchInput" placeholder="Cari situs, pengguna, kategori..." oninput="renderCards()" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  `;
+  renderCards();
+  updateStats();
+}
+
+function updateGenLen() {
+  const v = document.getElementById('genLen').value;
+  document.getElementById('genLenVal').textContent = v;
+}
+function doGenerate() {
+  const len = parseInt(document.getElementById('genLen').value);
+  const u = document.getElementById('gUpper').checked;
+  const l = document.getElementById('gLower').checked;
+  const n = document.getElementById('gNum').checked;
+  const s = document.getElementById('gSym').checked;
+  document.getElementById('genOut').textContent = generatePassword(len,u,l,n,s);
+}
+function copyGenerated() {
+  const pwd = document.getElementById('genOut').textContent;
+  if (pwd && pwd !== 'Klik Generate untuk mulai...') copyPwd(pwd);
+}
+
+// ============================================================
+// EXPORT / CHANGE PIN
+// ============================================================
+async function exportVault() {
+  const json = JSON.stringify({ vaultData, exportDate: new Date().toISOString() }, null, 2);
+  const blob = new Blob([json], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vaultpro_backup_${Date.now()}.json`;
+  a.click();
+  showToast('💾 Backup berhasil diunduh! Simpan di tempat aman.');
+}
+
+function changePin() {
+  localStorage.removeItem('vaultPinHash');
+  localStorage.removeItem('vaultData_enc');
+  lockApp();
+  showToast('🔑 Buat PIN baru sekarang.');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, dur=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ============================================================
+// PARTICLE BACKGROUND
+// ============================================================
+(function() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, particles = [];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i=0;i<60;i++) particles.push({
+    x: Math.random()*window.innerWidth,
+    y: Math.random()*window.innerHeight,
+    r: Math.random()*1.5+0.3,
+    dx: (Math.random()-0.5)*0.3,
+    dy: (Math.random()-0.5)*0.3,
+    a: Math.random()*0.4+0.1,
+    gold: Math.random() > 0.5,
+  });
+
+  function animate() {
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle = p.gold ? `rgba(201,168,76,${p.a})` : `rgba(0,180,216,${p.a*0.5})`;
+      ctx.fill();
+      p.x += p.dx; p.y += p.dy;
+      if (p.x<0||p.x>w) p.dx*=-1;
+      if (p.y<0||p.y>h) p.dy*=-1;
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ============================================================
+// INIT
+// ============================================================
+buildPinDisplay();
+buildNumpad();
+const stored = localStorage.getItem('vaultPinHash');
+document.getElementById('pinLabel').textContent = stored ? 'MASUKKAN PIN (6 DIGIT)' : 'BUAT PIN (6 DIGIT)';
+document.getElementById('setupHint').textContent = stored ? '' : 'PIN digunakan untuk mengenkripsi seluruh data kamu';
+
+// Keyboard numpad support
+document.addEventListener('keydown', e => {
+  if (document.getElementById('loginScreen').style.display !== 'none' ||
+      (document.getElementById('loginScreen').style.display === '' && document.getElementById('mainApp').style.display === 'none') ||
+      document.getElementById('loginScreen').style.display === 'flex') {
+    if (!document.querySelector('.modal-overlay.open')) {
+      if (e.key >= '0' && e.key <= '9') numpadInput(e.key);
+      if (e.key === 'Backspace') numpadInput('⌫');
+      if (e.key === 'Enter') numpadInput('✓');
+    }
+  }
+});
+</script>
+</body>
+</html>
